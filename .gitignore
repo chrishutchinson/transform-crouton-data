@@ -4,6 +4,10 @@
 # Node
 node_modules
 
+# Vite
+dist
+.vercel
+
 # Recipe files
 assets/recipes/*.crumb
 
