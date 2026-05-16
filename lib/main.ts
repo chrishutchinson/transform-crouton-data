@@ -1,7 +1,10 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import z, { TypeOf } from "zod";
+import { fileURLToPath } from "node:url";
+import { z } from "zod";
 import Progress from "ts-progress";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const loadRecipes = async () => {
   const filePaths = await fs.readdir(
@@ -140,7 +143,7 @@ const getQuantityType = (value: any) => {
   return value;
 };
 
-type Recipe = TypeOf<typeof recipeValidator>;
+type Recipe = z.infer<typeof recipeValidator>;
 
 const createRecipeStructure = (recipe: any): Recipe => {
   const prepTime = getPrepTime(recipe);
@@ -161,7 +164,7 @@ const createRecipeStructure = (recipe: any): Recipe => {
     cookTime: cookTime ? `PT${cookTime}M` : undefined,
     totalTime: totalTime ? `PT${totalTime}M` : undefined,
     recipeYield: recipe.serves ? `${recipe.serves} servings` : undefined,
-    recipeIngredient: recipe.ingredients
+    recipeIngredient: (recipe.ingredients ?? [])
       .map((i: any) => {
         const { ingredient, quantity } = i;
 
@@ -175,8 +178,8 @@ const createRecipeStructure = (recipe: any): Recipe => {
             : ""
         }${ingredient.name.toLowerCase()}`;
       })
-      .filter(Boolean),
-    recipeInstructions: recipe.steps.map((step: any) => ({
+      .filter((line): line is string => line != null),
+    recipeInstructions: (recipe.steps ?? []).map((step: any) => ({
       "@type": "HowToStep",
       text: step.step,
     })),
